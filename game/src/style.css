@@ -1,0 +1,321 @@
+/* The Clockmaker's Last Room — layout, HUD, panels, inventory.
+   The room itself is one hand-drawn SVG (src/scene.js); this file owns
+   everything around it and the room's living motion. */
+
+:root {
+  --ink: #0d1512;
+  --panel: #16211c;
+  --panel-edge: #3d5a4a;
+  --brass: #c9a24b;
+  --brass-bright: #f0cd7e;
+  --paper: #f3e5c3;
+  --paper-dim: #cbb98d;
+  --teal: #1d3a34;
+  --danger: #e0574a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(120% 100% at 50% 0%, #1a2b24 0%, #070d0a 70%);
+  color: var(--paper);
+  font-family: Georgia, "Times New Roman", serif;
+  overflow: hidden;
+}
+
+#stage {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  width: min(1280px, 100%, calc((100dvh - 148px) * 16 / 9));
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 14px;
+  background: linear-gradient(#1c2c24, #121e18);
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .45);
+}
+
+#hud-title {
+  font-size: 13.5px;
+  letter-spacing: .14em;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+#hud-locks { display: flex; gap: 8px; margin-left: auto; }
+
+.lock-chip {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--paper-dim);
+  border: 1px solid #33503f;
+  border-radius: 999px;
+  padding: 3px 10px 3px 7px;
+  background: #0f1a14;
+}
+.lock-chip svg { width: 14px; height: 14px; }
+.lock-chip.open { color: #9fe0b2; border-color: #3f7a52; }
+
+#hud-timer {
+  font-family: "Courier New", monospace;
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: .08em;
+  color: var(--paper);
+  min-width: 104px;
+  text-align: center;
+  text-shadow: 0 0 14px rgba(240, 205, 126, .35);
+}
+#hud-timer.low { color: var(--danger); animation: timer-pulse 1s infinite; }
+@keyframes timer-pulse { 50% { opacity: .55; } }
+
+#hud-buttons { display: flex; gap: 8px; }
+#hud-buttons button { white-space: nowrap; }
+
+button {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--paper);
+  background: linear-gradient(#2a4234, #1a2c22);
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: filter .12s, transform .05s;
+}
+button:hover:not(:disabled) { filter: brightness(1.25); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .38; cursor: default; }
+button.big {
+  font-size: 19px;
+  letter-spacing: .06em;
+  padding: 12px 34px;
+  color: #241a05;
+  background: linear-gradient(#f0cd7e, #c9a24b);
+  border-color: #8a6d2a;
+  font-weight: bold;
+}
+kbd {
+  background: #0f1a14;
+  border: 1px solid #33503f;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: .9em;
+}
+
+/* ---------- Room ---------- */
+#room-wrap {
+  position: relative;
+  width: min(1280px, 100%, calc((100dvh - 148px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #33503f;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(240, 205, 126, .08);
+  background: #101b16;
+}
+#room, #room svg { width: 100%; height: 100%; display: block; }
+
+.hotspot { cursor: pointer; }
+.hotspot .glow { opacity: 0; transition: opacity .15s; }
+.hotspot:hover .glow, .hotspot:focus .glow { opacity: 1; }
+.hotspot:focus { outline: none; }
+
+#tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(10, 18, 14, .92);
+  border: 1px solid var(--brass);
+  color: var(--brass-bright);
+  font-size: 13px;
+  letter-spacing: .05em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  transform: translate(-50%, -160%);
+  white-space: nowrap;
+  z-index: 5;
+}
+
+/* living motion inside the SVG room */
+.pendulum { transform-origin: 0 0; animation: swing 2s ease-in-out infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(13deg); } 50% { transform: rotate(-13deg); } }
+.second-hand { transform-origin: 0 0; animation: tick-hand 60s steps(60) infinite; }
+@keyframes tick-hand { to { transform: rotate(360deg); } }
+.flame { transform-origin: 50% 100%; animation: flicker .9s ease-in-out infinite alternate; }
+@keyframes flicker {
+  from { transform: scale(1, 1) skewX(-2deg); opacity: .92; }
+  to   { transform: scale(1.06, 1.14) skewX(2.5deg); opacity: 1; }
+}
+.lantern-halo { animation: halo 2.6s ease-in-out infinite alternate; }
+@keyframes halo { from { opacity: .5; } to { opacity: .78; } }
+.bulb-sway { transform-origin: 0 -190px; animation: sway 7s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(1.1deg); } 50% { transform: rotate(-1.1deg); } }
+.cat-tail { transform-origin: 0 0; animation: tail 4.5s ease-in-out infinite; }
+@keyframes tail { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
+.cat-body { animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+.steam { animation: steam-rise 3s ease-in infinite; opacity: 0; }
+.steam.s2 { animation-delay: 1.4s; }
+@keyframes steam-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: .55; }
+  100% { transform: translateY(-26px); opacity: 0; }
+}
+.dust { animation: dust-drift 11s linear infinite; }
+@keyframes dust-drift {
+  from { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: .7; }
+  85% { opacity: .7; }
+  to { transform: translate(-46px, 34px); opacity: 0; }
+}
+.rain-line { animation: rain-fall .55s linear infinite; }
+@keyframes rain-fall { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
+.gear-spin { transform-origin: 0 0; animation: gear-turn 14s linear infinite; }
+.gear-spin.rev { animation-direction: reverse; }
+@keyframes gear-turn { to { transform: rotate(360deg); } }
+.shake { animation: shake .4s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* ---------- Overlays & panels ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 10, 8, .45);
+  z-index: 6;
+}
+.overlay[hidden] { display: none; }
+
+.panel {
+  background: linear-gradient(165deg, #1e3026, #101b14 75%);
+  border: 1px solid var(--brass);
+  border-radius: 14px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .75), inset 0 0 40px rgba(0, 0, 0, .35);
+  padding: 26px 34px;
+  text-align: center;
+  max-width: 560px;
+}
+.panel h1 { margin: 6px 0 12px; font-size: 44px; line-height: 1.08; color: var(--brass-bright); font-weight: normal; letter-spacing: .02em; }
+.panel h2 { margin: 0 0 14px; font-size: 24px; color: var(--brass-bright); font-weight: normal; letter-spacing: .08em; }
+.kicker { margin: 0; font-size: 12px; letter-spacing: .34em; color: var(--paper-dim); }
+.story { font-size: 16.5px; line-height: 1.55; color: var(--paper); }
+.how { font-size: 14px; line-height: 1.6; color: var(--paper-dim); }
+.panel-note { font-size: 13.5px; color: var(--paper-dim); margin: 12px 0; }
+.end-stats { font-family: "Courier New", monospace; font-size: 15px; color: var(--brass-bright); }
+
+/* keypad */
+#keypad-display {
+  font-family: "Courier New", monospace;
+  font-size: 40px;
+  letter-spacing: .35em;
+  text-indent: .35em;
+  background: #08130d;
+  border: 1px inset #33503f;
+  border-radius: 8px;
+  color: #8fe6a8;
+  padding: 8px 0 4px;
+  margin-bottom: 16px;
+  text-shadow: 0 0 12px rgba(110, 255, 160, .5);
+}
+#keypad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 74px);
+  gap: 9px;
+  justify-content: center;
+}
+#keypad-keys button {
+  font-family: "Courier New", monospace;
+  font-size: 24px;
+  padding: 12px 0;
+  border-radius: 10px;
+  background: linear-gradient(#33473a, #1c2c22);
+}
+
+/* dials */
+#dial-row { display: flex; gap: 26px; justify-content: center; margin: 6px 0 4px; }
+.dial {
+  width: 104px; height: 104px;
+  border-radius: 50%;
+  border: 3px solid var(--brass);
+  background: radial-gradient(circle at 38% 32%, #33503f, #14231a 72%);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .55), inset 0 0 18px rgba(0, 0, 0, .5);
+  transition: transform .18s;
+}
+.dial:hover { filter: brightness(1.18); }
+.dial svg { width: 58px; height: 58px; }
+.dial-label { margin-top: 8px; font-size: 13px; letter-spacing: .22em; color: var(--paper-dim); }
+
+/* ---------- Dock: message + inventory ---------- */
+#dock {
+  width: min(1280px, 100%, calc((100dvh - 148px) * 16 / 9));
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+#message {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 10px 18px;
+  font-size: 17px;
+  line-height: 1.45;
+  font-style: italic;
+  color: var(--paper);
+  background: linear-gradient(#1c2c24, #111c15);
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+}
+#message b { color: var(--brass-bright); font-style: normal; padding: 0 .14em; }
+
+#inventory {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: linear-gradient(#1c2c24, #111c15);
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  min-width: 120px;
+  justify-content: center;
+}
+.inv-empty { color: var(--paper-dim); font-size: 13px; letter-spacing: .14em; padding: 0 8px; }
+.inv-slot {
+  width: 56px; height: 56px;
+  border: 1px solid #33503f;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 35%, #24382c, #0f1a13 78%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer;
+  padding: 2px;
+}
+.inv-slot svg { width: 30px; height: 30px; }
+.inv-slot span { font-size: 9.5px; letter-spacing: .04em; color: var(--paper-dim); line-height: 1.05; text-align: center; }
+.inv-slot.held { border-color: var(--brass-bright); box-shadow: 0 0 0 1px var(--brass-bright), 0 0 16px rgba(240, 205, 126, .35); }
+.inv-slot.held span { color: var(--brass-bright); }
