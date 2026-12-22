@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockmaker's Last Room — an escape room</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f3e5c3' stroke='%238a6d2a' stroke-width='6'/%3E%3Cpath d='M32 32 L32 16 M32 32 L44 38' stroke='%232c2118' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="stage" aria-label="The Clockmaker's Last Room, an escape room game">
+  <header id="hud">
+    <div id="hud-title">THE CLOCKMAKER'S LAST ROOM</div>
+    <div id="hud-locks" aria-label="Door locks">
+      <span class="lock-chip" id="lock-chain" title="Chain padlock"></span>
+      <span class="lock-chip" id="lock-keypad" title="Keypad bolt"></span>
+      <span class="lock-chip" id="lock-dials" title="Symbol dials"></span>
+    </div>
+    <div id="hud-timer" aria-label="Time remaining">10:00</div>
+    <div id="hud-buttons">
+      <button id="btn-hint" type="button" disabled title="A hint, once the room has stalled">Hint</button>
+      <button id="btn-sound" type="button" title="Sound on or off">Sound: on</button>
+      <button id="btn-restart" type="button" title="Start over">Restart</button>
+    </div>
+  </header>
+
+  <section id="room-wrap">
+    <div id="room"></div>
+    <div id="tooltip" hidden></div>
+
+    <div id="overlay-title" class="overlay">
+      <div class="panel title-panel">
+        <p class="kicker">AN ESCAPE ROOM IN ONE FRAME</p>
+        <h1>The Clockmaker's<br>Last Room</h1>
+        <p class="story">You wake on the floor of Elias Vane's workshop. The door is held by
+          his three locks — a chain, a keypad, and the dials he trusted more than keys.
+          A note on the desk reads: <em>"Ten minutes. Then the room keeps you."</em></p>
+        <p class="how">Click to examine and search. Click an item below to hold it,
+          then click where to use it. Keys <kbd>1</kbd>–<kbd>7</kbd> hold items,
+          <kbd>H</kbd> asks for a hint once you are stuck, <kbd>Esc</kbd> puts things down.</p>
+        <button id="btn-begin" type="button" class="big">Begin — 10:00</button>
+      </div>
+    </div>
+
+    <div id="overlay-keypad" class="overlay" hidden>
+      <div class="panel keypad-panel" role="dialog" aria-label="Keypad lock">
+        <h2>The keypad bolt</h2>
+        <div id="keypad-display" aria-live="polite">_ _ _ _</div>
+        <div id="keypad-keys"></div>
+        <p class="panel-note">Four digits. A wrong code costs 15 seconds.</p>
+        <button id="btn-keypad-close" type="button">Step back</button>
+      </div>
+    </div>
+
+    <div id="overlay-dials" class="overlay" hidden>
+      <div class="panel dials-panel" role="dialog" aria-label="Symbol dials">
+        <h2>The three dials</h2>
+        <div id="dial-row"></div>
+        <p class="panel-note">Click a dial to turn it. The door remembers an order.</p>
+        <button id="btn-dials-close" type="button">Step back</button>
+      </div>
+    </div>
+
+    <div id="overlay-end" class="overlay" hidden>
+      <div class="panel end-panel" role="dialog" aria-label="Ending">
+        <p class="kicker" id="end-kicker">THE DOOR OPENS</p>
+        <h1 id="end-title">You escape</h1>
+        <p class="story" id="end-text"></p>
+        <p class="end-stats" id="end-stats"></p>
+        <button id="btn-again" type="button" class="big">Play again</button>
+      </div>
+    </div>
+  </section>
+
+  <footer id="dock">
+    <div id="message" role="status" aria-live="polite">The room is quiet, except for one clock.</div>
+    <div id="inventory" aria-label="Inventory"></div>
+  </footer>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
